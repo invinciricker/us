@@ -6,6 +6,7 @@ import * as P from './private.js';
 import * as M from './claude.js';
 import * as G from './guide.js';
 import * as B from './both.js';
+import * as Q from './quick.js';
 import {$, $$, esc, ksh, toNum, did, of, C} from './screens.js';
 import {strand, spinner, deck, fling, rain, still} from './scenes.js';
 import {readSms} from './sms.js';
@@ -31,7 +32,7 @@ const copy = async t => { try { await navigator.clipboard.writeText(t); return t
 function dot(t) {
   const m = me(), o = other(), news = (k, by = o) => of(k).some(x => x.by === by && x.at > (ui().saw?.[pair() + t] || 0));
   if (t === 'priv') return false;
-  if (t === 'us') { const r = of('round').at(-1); return !!r && !of('answer').some(a => a.to === r.id && a.by === m); }
+  if (t === 'us') { const r = of('round').at(-1); return !!r && !of('answer').some(a => a.to === r.id && a.by === m) || Q.news(); }
   if (t === 'need') { const n = of('need').filter(x => x.by === o && !x.done).at(-1); return !!n && !of('heard').some(h => h.to === n.id && h.w); }
   if (t === 'proj') return V.freshAny(); // a closing date is not a reason for a dot
   if (m === 'r') return of('ask').some(a => !of('say').some(s => s.to === a.id)) || news('sum') || news('deal');
@@ -48,7 +49,7 @@ export function draw(top) {
   document.body.classList.toggle('demo', live.demo);
   if (gate) return drawGate();
   if (!S.content) { document.body.dataset.f = 'sun'; $('top').innerHTML = $('nav').innerHTML = $('sheet').innerHTML = ''; $('hero').innerHTML = `<h1>${St.state.online ? 'Opening...' : 'No connection yet'}</h1><p class="sub">${St.state.online ? '' : 'Connect once, and after that the app also works offline.'}</p>`; shown = ''; return; }
-  colours(); V.look(); document.body.classList.toggle('guide', G.on()); if (G.on()) return drawGuide(top);
+  colours(); V.look(); const full = stage(); document.body.classList.toggle('guide', !!full); if (full) return drawStage(full.view(), top);
   const t = tab(), m = me(), p = pair(), sheet = $('sheet'), focus = document.activeElement?.id, y = sheet.scrollTop, objs = $$('.objs').map(x => x.scrollLeft);
   const inbox = of('need').filter(x => x.by === other() && !x.done).at(-1);
   if (inbox && (t === 'us' || t === 'need') && !document.hidden && !of('heard').some(h => h.to === inbox.id)) { put('heard', {to: inbox.id}); V.look(); }
@@ -66,12 +67,14 @@ export function draw(top) {
   $$('.tabs').forEach(x => { const on = x.querySelector('[aria-pressed=true]'); const at = on ? on.offsetLeft - x.offsetLeft : 0; if (on && at + on.offsetWidth > x.clientWidth - 40) x.scrollLeft = at - 60; });
   $('log')?.scrollTo(0, 1e6); deck(judge); if (t === 'proj') { if (!V.opened()) (ui().saw ||= {})[p + 'u-' + V.sub()] = V.latest(); } else if (t !== 'us') (ui().saw ||= {})[p + t] = V.latest(); save();
 }
-function drawGuide(top) {
-  const g = G.view(), turned = shown !== g.key; ground(g.tone);
-  $('top').innerHTML = `<span class="me">${g.name}</span><button type="button" class="x" data-a="gclose">Close</button>`;
+// one page at a time over the whole screen: the guide, and a round of taps
+const stage = () => G.on() ? G : Q.on() ? Q : null;
+function drawStage(g, top) {
+  const turned = shown !== g.key; ground(g.tone, g.flat);
+  $('top').innerHTML = `<span class="me">${g.name}</span><button type="button" class="x" data-a="${g.close || 'gclose'}">Close</button>`;
   if (turned) { $('hero').innerHTML = g.hero; shown = g.key; }
   $('sheet').className = 'lift' + (turned ? ' turn' : ''); $('sheet').innerHTML = g.sheet; $('nav').innerHTML = g.nav;
-  if (top) { $('sheet').scrollTop = 0; scrollTo(0, 0); $('g-h').focus({preventScroll: true}); } save();
+  if (top) { $('sheet').scrollTop = 0; scrollTo(0, 0); $('g-h').focus({preventScroll: true}); } if (Q.on()) Q.seen(); save();
 }
 // the colours this person asked for, unless this phone has picked its own
 function colours() {
@@ -214,7 +217,7 @@ const DO = {
 };
 
 const kit = {v: val, set, clear, miss, toast, ui, rain, put, copy, focus, top}, {fill: fillPrivate, ...forPrivate} = P.acts({...kit, put: undefined});
-Object.assign(DO, forPrivate, M.acts(kit), B.acts({...kit, drop, open: v => DO.open(v)}));
+Object.assign(DO, forPrivate, M.acts(kit), B.acts({...kit, drop, open: v => DO.open(v)}), Q.acts({...kit, drop, draw, open: v => DO.open(v)}));
 const run = s => { const i = s.indexOf(':'); return DO[i < 0 ? s : s.slice(0, i)]?.(i < 0 ? '' : s.slice(i + 1)); };
 
 /* ---------- listening ---------- */
@@ -228,9 +231,9 @@ document.addEventListener('input', e => { const t = e.target; if (t.dataset.show
 function find(w) { const q = w.trim().toLowerCase(); let n = 0; $$('.jots li').forEach(l => { const hit = l.textContent.toLowerCase().includes(q); l.hidden = !hit; if (hit) n++; }); const none = document.querySelector('.none'); if (none) none.hidden = n > 0; }
 // a picture that fits the name, until one is picked by hand
 function suggest(f, name, first) { if (ui().d?.[f]) return; const o = P.guess(name, P.objects(f)) || first; $$('.objs button').forEach(b => { const on = b.dataset.a === `pobj:${f},${o}`; if (on && b.getAttribute('aria-pressed') !== 'true') b.parentElement.scrollTo({left: b.offsetLeft - b.parentElement.clientWidth / 2 + 38, behavior: smooth()}); b.setAttribute('aria-pressed', on); }); }
-let swipe = null; document.addEventListener('touchstart', e => { swipe = G.on() && e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
-document.addEventListener('touchend', e => { if (!swipe || !G.on()) return; const t = e.changedTouches[0], x = t.clientX - swipe[0], y = t.clientY - swipe[1]; swipe = null; if (Math.abs(x) < 70 || Math.abs(y) > 50) return; if (x < 0 && G.at() < G.pages().length - 1) { DO.gnext(); draw(1); } if (x > 0 && G.at() > 0) { DO.gback(); draw(1); } }, {passive: true});
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('.add input')) e.target.nextElementSibling.click(); if (G.on() && !$('dlg').open && /^Arrow(Left|Right)$/.test(e.key)) $('nav')[e.key === 'ArrowRight' ? 'lastElementChild' : 'firstElementChild'].click(); });
+let swipe = null; document.addEventListener('touchstart', e => { swipe = stage() && e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
+document.addEventListener('touchend', e => { if (!swipe || !stage()) return; const t = e.changedTouches[0], x = t.clientX - swipe[0], y = t.clientY - swipe[1]; swipe = null; if (Math.abs(x) < 70 || Math.abs(y) > 50) return; if (!G.on()) return $('nav').querySelector(x < 0 ? '[data-a=qnext]' : '[data-a=qback]')?.click(); if (x < 0 && G.at() < G.pages().length - 1) { DO.gnext(); draw(1); } if (x > 0 && G.at() > 0) { DO.gback(); draw(1); } }, {passive: true});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('.add input')) e.target.nextElementSibling.click(); if (stage() && !typing() && !$('dlg').open && /^Arrow(Left|Right)$/.test(e.key)) $('nav')[e.key === 'ArrowRight' ? 'lastElementChild' : 'firstElementChild'].click(); });
 document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || still.matches) return; const h = $('hero').style; h.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3) * 2); h.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3) * 2); }, {passive: true});
 addEventListener('scroll', () => { if (!still.matches && innerWidth < 980) $('hero').style.setProperty('--my', Math.min(.8, scrollY / 300).toFixed(2)); }, {passive: true});
 
@@ -260,7 +263,7 @@ async function boot() {
   try { if (code) sessionStorage.setItem('bb-link', code); else code = sessionStorage.getItem('bb-link'); } catch {}
   aim = location.hash === '#both'; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   const inside = S.sess && !S.sess.dead; if (!inside) gate = {};
-  if (ui().tab === 'priv') { ui().tab = 'us'; ui().open = ''; ui().path = []; } ui().guide = null; ui().visit = 0; // never opens by itself on the private page
+  if (ui().tab === 'priv') { ui().tab = 'us'; ui().open = ''; ui().path = []; } ui().guide = ui().quick = null; ui().visit = 0; // never opens by itself on the private page
   if (inside && !code) land();
   if (code) {
     if (!inside) { gate = {wait: 1}; draw(1); }

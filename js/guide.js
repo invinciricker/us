@@ -3,7 +3,7 @@
 import {S, me, name, get} from './store.js';
 import {esc, btn, pile, pic, hue, C} from './screens.js';
 
-const words = t => esc(t).replaceAll('{big}', esc(name('r'))).replaceAll('{s}', esc(name('s'))).replaceAll('{b}', esc(name('b')));
+export const words = t => esc(t).replaceAll('{big}', esc(name('r'))).replaceAll('{s}', esc(name('s'))).replaceAll('{b}', esc(name('b')));
 export const reader = () => S.ui.guide?.w || me();
 export const pages = (w = reader()) => C(w).guide || [];
 export const at = () => Math.max(0, Math.min(pages().length - 1, S.ui.guide?.i || 0));

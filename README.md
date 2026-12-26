@@ -16,6 +16,7 @@ Plain HTML, CSS and JavaScript with no build step.
 | `js/private.js` | Private goals: a page for one person alone, which never sends anything to anyone else |
 | `js/claude.js` | Showing the other one what you made and learned with Claude |
 | `js/both.js` | What both are up to, side by side, with a place to write back. The address with `#both` at the end opens it. Some of the words there are put in by `bigbro.show_work` in the database, a few at most, and a change to them never shows as something new |
+| `js/quick.js` | A round of taps that both do and that opens when both are done. Its questions come from the database (`quick` in the texts) |
 | `js/guide.js` | The guide, and the card that says what is new |
 | `js/scenes.js` | The beads, the turning objects, the cards |
 | `js/store.js` | Keeps a copy on the phone and stays in step with the database |

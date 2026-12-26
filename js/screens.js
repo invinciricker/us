@@ -3,6 +3,7 @@ import {S, me, pair, other, name, all, get, notes, state, live} from './store.js
 import * as Made from './claude.js';
 import * as G from './guide.js';
 import * as Both from './both.js';
+import * as Q from './quick.js';
 import {codeForm} from './private.js';
 
 export const $ = i => document.getElementById(i);
@@ -12,7 +13,7 @@ export const nb = s => esc(s).replaceAll('M-Pesa', 'M-\u2060Pesa');
 export const ksh = n => 'KSh ' + Number(n || 0).toLocaleString('en-US');
 export const toNum = v => Math.round(Number(String(v || '').replace(/[^\d.]/g, ''))) || 0;
 export const HEX = {pink: 'var(--pink)', mint: 'var(--mint)', aqua: 'var(--aqua)', sun: 'var(--sun)', lilac: 'var(--lilac)', cream: 'var(--cream)'};
-const TONE = {dumbbell: 'pink', controller: 'mint', spool: 'aqua', plant: 'sun', stall: 'lilac', mic: 'mint', lens: 'pink', books: 'sun', plaster: 'aqua', bulb: 'lilac', 'goal-laptop': 'pink', compass: 'mint', umbrella: 'sun', drone: 'aqua', mapin: 'sun', panel: 'pink', honey: 'aqua', clap: 'pink', goban: 'pink', fish: 'aqua', wheel: 'sun', cap: 'sun', hen: 'lilac', cup: 'pink', lock: 'sun', tap: 'sun', letter: 'aqua', palette: 'mint', coins: 'mint', signpost: 'sun', 'goal-phone': 'lilac', goat: 'sun', basket: 'aqua', moto: 'pink', bricks: 'mint', gate: 'sun', sack: 'lilac', bottle: 'pink', mug: 'aqua', handset: 'mint', stairs: 'sun', diary: 'lilac', pig: 'sun', plane: 'pink', flag: 'sun', house: 'aqua', gift: 'pink', chat: 'mint', 'goal-bike': 'mint'};
+const TONE = {dumbbell: 'pink', controller: 'mint', spool: 'aqua', plant: 'sun', stall: 'lilac', mic: 'mint', lens: 'pink', books: 'sun', plaster: 'aqua', bulb: 'lilac', 'goal-laptop': 'pink', compass: 'mint', umbrella: 'sun', drone: 'aqua', mapin: 'sun', panel: 'pink', honey: 'aqua', clap: 'pink', goban: 'pink', fish: 'aqua', wheel: 'sun', cap: 'sun', hen: 'lilac', cup: 'pink', lock: 'sun', tap: 'sun', letter: 'aqua', palette: 'mint', coins: 'mint', signpost: 'sun', 'goal-phone': 'lilac', goat: 'sun', basket: 'aqua', moto: 'pink', bricks: 'mint', gate: 'sun', sack: 'lilac', bottle: 'pink', mug: 'aqua', handset: 'mint', stairs: 'sun', diary: 'lilac', pig: 'sun', plane: 'pink', flag: 'sun', house: 'aqua', gift: 'pink', chat: 'mint', 'goal-bike': 'mint', camera: 'aqua', clock: 'mint', pot: 'sun', tools: 'lilac', oilcan: 'aqua', boots: 'pink', gears: 'mint', heart: 'sun', thumb: 'pink', football: 'sun'};
 export const tone = o => TONE[o] || 'sun';
 export const hue = o => HEX[tone(o)], pic = o => `img/${/^[a-z-]+$/.test(o || '') ? o : 'bulb'}.webp`;
 export const OBJ = ['dumbbell', 'controller', 'spool', 'plant', 'stall', 'mic', 'lens', 'books', 'plaster', 'bulb', 'drone', 'mapin', 'panel', 'honey', 'clap', 'palette', 'basket', 'moto', 'goat', 'cup', 'hen', 'gate', 'bricks', 'sack', 'cap', 'tap'];
@@ -54,7 +55,7 @@ export const inp = (i, l, at = '') => `<label for="${did(i)}">${l}<input id="${d
 export const NUM = 'inputmode="numeric" maxlength="9" autocomplete="off"';
 export const adder = (i, l, a, b = 'Add', at = 'maxlength="180"') => `<div class="add"><input id="${did(i)}" aria-label="${l}" placeholder="${l}" ${at} value="${esc(val(i))}">${btn(a, b)}</div>`;
 export const fills = (i, list) => list?.length && !val(i) ? `<div class="chips">${list.map(t => btn(`fill:${i},` + esc(t), esc(t), '')).join('')}</div>` : '';
-export const pile = a => `<div class="pile" aria-hidden="true">${a.map(([o, x, y, s, d], i) => `<div class="ob${s === Math.max(...a.map(e => e[3])) ? ' main' : ''}" style="--x:${x};--y:${y};--s:${s};--d:${d};--i:${i}"><img src="${pic(o)}" alt=""></div>`).join('')}</div>`;
+export const pile = (a, c = '') => `<div class="pile${c}" aria-hidden="true">${a.map(([o, x, y, s, d], i) => `<div class="ob${s === Math.max(...a.map(e => e[3])) ? ' main' : ''}" style="--x:${x};--y:${y};--s:${s};--d:${d};--i:${i}"><img src="${pic(o)}" alt=""></div>`).join('')}</div>`;
 export const card = (o, h, body, c = hue(o)) => `<div class="pn o" style="--c:${c}"><img class="po" src="${pic(o)}" alt="">${h ? `<h3>${h}</h3>` : ''}${body}</div>`;
 const links = k => k?.length ? `<ul class="refs">${k.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`).join('')}</ul>` : '';
 const offline = () => S.out.length || S.dirty ? !state.online : false;
@@ -71,7 +72,7 @@ export function moments() {
   of('call').forEach(c => ev.push([c.at, 'You had a call']));
   of('idea').filter(i => i.by !== 'r').forEach(i => ev.push([i.at, R() ? `${name(p)} told you an idea` : `You told ${name('r')} an idea`]));
   of('made').forEach(i => ev.push([i.at, i.by === me() ? `You showed ${name(other())} what you made: ${i.n}` : `${name(i.by)} showed you: ${i.n}`]));
-  ev.push(...Both.beads());
+  ev.push(...Both.beads(), ...Q.beads());
   of('need').filter(n => n.done && of('heard').some(h => h.to === n.id && h.w)).forEach(n => ev.push([n.at, 'You were there for each other']));
   of('yes').forEach(y => ev.push([y.at, 'You agreed on the money']));
   for (const g of of('goal')) { let t = 0; for (const x of of('put').filter(i => i.g === g.g)) { t += x.n; if (t >= g.n) { ev.push([x.at, `${GOALS[g.g]?.[0] || 'A'} goal reached`]); break; } } }
@@ -116,7 +117,7 @@ function question() {
 }
 const chose = () => { try { return !!(localStorage.getItem('bigbro.look') || localStorage.getItem('bigbro.look0')); } catch { return false; } };
 const FIRST = () => {
-  const p = pair(), a = [...(C(p).guide ? [['See what this app is about', !!get('saw:guide'), 'guide:']] : []), ['Answer the first question', of('answer').some(x => x.by === me()), 'tab:us'], ['Pick your colours', chose(), 'acct:look']];
+  const p = pair(), a = [...(C(p).guide ? [['See what this app is about', !!get('saw:guide'), 'guide:']] : []), ...Q.first(), ['Answer the first question', of('answer').some(x => x.by === me()), 'tab:us'], ['Pick your colours', chose(), 'acct:look']];
   a.push(p === 's' ? ['Flip a few cards and keep the days you like', notes('card:').length > 2, 'go:proj,try'] : ['Look through the ideas and start one', notes('pj:').length > 0, 'go:proj,lib']);
   if (!installed()) a.push(['Put the app on your home screen', false, 'install']);
   return a;
@@ -138,10 +139,11 @@ function bigBro() {
 export function us() {
   const tones = [HEX.sun, HEX.aqua, HEX.pink, HEX.mint, HEX.lilac, HEX.cream], topics = of('topic'), old = of('round').filter(r => of('answer').filter(a => a.to === r.id && a.t).length > 1).slice(0, -1).reverse();
   const rules = of('rule'), hint = rules.length < 6 ? pick(C().rules || [], rules.length + pair(), 3) : [];
-  return G.news() + (joined() || !R() ? '' : `<section>${invite()}</section>`) + `<section>${joined() || of('answer').length ? '' : `<p class="soft">Answer first, and it will be waiting when ${them()} arrives.</p>`}${question()}</section>` + incoming() + start() + Both.wrote() +
+  const lead = Q.lead(), now = round().r; // a round of taps comes first, until I have done it
+  return G.news() + lead + (joined() || !R() ? '' : `<section>${invite()}</section>`) + `<section>${lead && now ? `<h2>${esc(now.q)}</h2>` : ''}${joined() || of('answer').length ? '' : `<p class="soft">Answer first, and it will be waiting when ${them()} arrives.</p>`}${question()}</section>` + Q.cards() + incoming() + start() + Both.wrote() +
   `<section><h2>Next call</h2><ul class="li">${topics.map(c => `<li><span>${esc(c.t)}<small>${by(c.by)}</small></span>${c.by === me() ? btn('drop:topic,' + c.id, 'Remove', '', `aria-label="Remove ${esc(c.t)}"`) : ''}</li>`).join('') || '<li><span class="soft">Nothing to talk about yet. Add one thing each before you ring.</span></li>'}</ul>${adder('topic', 'Something to talk about', 'topic')}${topics.length < 3 ? fills('topic', pick(C().topics || [], today() + topics.length, 3)) : ''}<div>${btn('called', 'We had our call', 'alt')}</div></section>` + bigBro() +
   `<section><h2>Our rulebook</h2>${rules.length ? `<ul class="fan">${rules.map((r, i) => `<li style="background:${tones[i % 6]};--r:${[-2.5, 1.6, -1, 2.2][i % 4]}deg"><span class="xl">${i + 1}</span><p>${esc(r.t)}</p><small>${by(r.by)}</small></li>`).join('')}</ul>` : '<p class="soft">Rules life taught you, big or silly. Start with one of these, or write your own.</p>'}${adder('rule', 'A rule life taught you', 'rule')}${fills('rule', hint)}</section>` +
-  (old.length ? `<section><details><summary>Look back at ${old.length} ${old.length === 1 ? 'question' : 'questions'}</summary>${old.map(r => `<div class="past"><h3>${esc(r.q)}</h3>${of('answer').filter(a => a.to === r.id).map(a => `<p><b>${by(a.by)}</b> ${esc(a.t)}</p>`).join('')}</div>`).join('')}</details></section>` : '') +
+  (old.length || Q.past() ? `<section>${old.length ? `<details><summary>Look back at ${old.length} ${old.length === 1 ? 'question' : 'questions'}</summary>${old.map(r => `<div class="past"><h3>${esc(r.q)}</h3>${of('answer').filter(a => a.to === r.id).map(a => `<p><b>${by(a.by)}</b> ${esc(a.t)}</p>`).join('')}</div>`).join('')}</details>` : ''}${Q.past()}</section>` : '') +
   '<section><p class="soft">Every bead on the strand is something you did together. Tap one to see what it was. The white ones are still to come.</p></section>';
 }
 
@@ -165,8 +167,9 @@ const THEMES = ['making things', 'solving puzzles', 'looking after people', 'bei
 function library() {
   const ids = C(pair()).lib || [], f = S.ui.theme || '', best = liked().best, list = ids.filter(i => lib(i) && (!f || (f === 'phone' ? lib(i).f : lib(i).t === f)));
   if (!f && best.length && best.length < 4) list.sort((a, b) => best.includes(lib(b).t) - best.includes(lib(a).t));
+  const fit = Q.three(), rank = i => { const n = fit.findIndex(x => x.id === i); return n < 0 ? 9 : n; }; list.sort((a, b) => rank(a) - rank(b));
   const n = S.ui.all ? list.length : 6;
-  return `<section><h2>${R() ? `Paths ${kid()} can look at` : 'Paths you can try'}</h2><p class="soft">Each one starts with something small enough for this week.</p><div class="tabs" role="group" aria-label="Kind of path">${[['', 'All'], ['phone', 'A phone is enough'], ...THEMES.map(t => [t, cap(t)])].map(([k, t]) => btn('theme:' + k, t, '', `aria-pressed="${f === k}"`)).join('')}</div>${list.slice(0, n).map(i => { const x = lib(i), on = projects().some(p => p.l === i); return pjCard(x.o, esc(x.n), esc(x.h), on ? 'You started this' : esc(x.c), 'open:lib,' + i, 'l-' + i); }).join('')}${list.length > n ? `<div>${btn('showall', `Show ${list.length - n} more`, 'alt')}</div>` : ''}${list.length ? '' : '<p class="soft">Nothing here for that one yet.</p>'}</section>`;
+  return `<section><h2>${R() ? `Paths ${kid()} can look at` : 'Paths you can try'}</h2><p class="soft">Each one starts with something small enough for this week.</p><div class="tabs" role="group" aria-label="Kind of path">${[['', 'All'], ['phone', 'A phone is enough'], ...THEMES.map(t => [t, cap(t)])].map(([k, t]) => btn('theme:' + k, t, '', `aria-pressed="${f === k}"`)).join('')}</div>${list.slice(0, n).map(i => { const x = lib(i), on = projects().some(p => p.l === i); return pjCard(x.o, esc(x.n), esc(x.h), on ? 'You started this' : rank(i) < 9 ? Q.because(fit[rank(i)]) : esc(x.c), 'open:lib,' + i, 'l-' + i); }).join('')}${list.length > n ? `<div>${btn('showall', `Show ${list.length - n} more`, 'alt')}</div>` : ''}${list.length ? '' : '<p class="soft">Nothing here for that one yet.</p>'}</section>`;
 }
 const ME_WAY = () => { const m = {}; projects().forEach(p => { if (p.l) m[p.l] = p.id; }); return m; };
 function path(id) {
@@ -196,7 +199,7 @@ function food() {
   return `<section><h2>Enough food to grow</h2><p>Muscle needs protein all day, not only after the gym. Studies stop finding extra muscle above about ${f.perkg} g for each kilo you weigh. Ordinary food counts.</p><div class="pn" style="--c:${HEX.mint}">${kg ? `<p class="xl big">${sum} of ${goal} g</p><div class="bar"><i style="--w:${Math.min(100, sum / goal * 100)}%"></i></div><ul class="eat">${f.list.map(([n, w, g]) => `<li><span><b>${esc(n)}</b><small>${esc(w)}, about ${g}&nbsp;g</small></span>${btn(`eat:${esc(n)},-1`, '&minus;', 'pm', `aria-label="One less: ${esc(n)}" ${eat[n] ? '' : 'disabled'}`)}<output>${eat[n] || 0}</output>${btn(`eat:${esc(n)},1`, '+', 'pm', `aria-label="One more: ${esc(n)}"`)}</li>`).join('')}</ul><p class="soft">It starts again every morning. ${btn('nokg', 'Change my weight', 'link')}</p>` : `${inp('kg', 'What do you weigh, in kilos?', NUM)}<div>${btn('kg', 'Show my number')}</div><p class="soft">Only you see this.</p>`}</div>${src ? links([src]) : ''}</section>`;
 }
 function list() {
-  const p = projects(), o = val('o') || firstObj(), quick = (C(pair()).start || []).filter(x => lib(x[0]) && !p.some(y => y.l === x[0]));
+  const p = projects(), o = val('o') || firstObj(), fit = Q.three().map(x => [x.id, lib(x.id).n]), quick = (fit.length ? fit : C(pair()).start || []).filter(x => lib(x[0]) && !p.some(y => y.l === x[0]));
   return `<section>${p.map(x => pjCard(x.o, esc(x.n), esc(x.x || (x.q.length ? 'Choose your next step' : 'Set a next step')), (x.d.length ? x.d.length + (x.d.length === 1 ? ' step done. ' : ' steps done. ') : '') + (x.open ? `${big()} can see this` : 'Private'), 'open:pj,' + x.id, 'pj-' + x.id)).join('')}${quick.length ? `<h2>${p.length ? 'Start another one' : 'Start with one of these'}</h2><div class="picks">${quick.map(x => `<button type="button" class="pick" id="s-${x[0]}" data-a="open:lib,${x[0]}"><img src="${pic(lib(x[0]).o)}" alt="">${esc(x[1])}</button>`).join('')}</div><div>${btn('go:proj,' + (pair() === 's' ? 'try' : 'lib'), `See all ${(C(pair()).lib || []).length} paths`, 'alt')}</div>` : ''}</section>
   <section><h2>Start something of your own</h2>${inp('pn', 'What do you want to call it?', 'maxlength="50"')}${fills('pn', C(pair()).own)}<div class="objs" role="group" aria-label="Pick an object">${[firstObj(), ...OBJ.filter(k => k !== firstObj())].map(k => `<button type="button" data-a="o:${k}" aria-pressed="${k === o}" aria-label="${OBJN[k]}"><img src="${pic(k)}" alt="" loading="lazy"></button>`).join('')}</div>${inp('px', 'The smallest first step', 'maxlength="180"')}<div>${btn('newpj', 'Start it')}</div></section>`;
 }
@@ -214,7 +217,7 @@ function ideas() {
 }
 export const thinkNotes = () => {
   const T = C(pair()).think || [], D = C().deck || [], p = projects(), a = notes('th:').filter(x => T[x.id]), {yes} = liked();
-  return [p.length ? 'What I am working on:\n' + p.map(x => `- ${x.n}${x.w ? ` (why: ${x.w})` : ''}. Next: ${x.x || 'not set'}. Done: ${x.d.join('; ') || 'nothing yet'}`).join('\n') : '', a.length ? 'Questions I answered for myself:\n' + a.map(x => `- ${T[x.id]}\n  ${x.v}`).join('\n') : '', yes.length ? 'Days I would like to live:\n' + yes.map(i => '- ' + D[i][1]).join('\n') : ''].filter(Boolean).join('\n\n');
+  return [p.length ? 'What I am working on:\n' + p.map(x => `- ${x.n}${x.w ? ` (why: ${x.w})` : ''}. Next: ${x.x || 'not set'}. Done: ${x.d.join('; ') || 'nothing yet'}`).join('\n') : '', a.length ? 'Questions I answered for myself:\n' + a.map(x => `- ${T[x.id]}\n  ${x.v}`).join('\n') : '', yes.length ? 'Days I would like to live:\n' + yes.map(i => '- ' + D[i][1]).join('\n') : '', Q.notes()].filter(Boolean).join('\n\n');
 };
 function helper() {
   if (live.chat) {
@@ -240,7 +243,7 @@ export function fresh(u) {
 export const freshSub = () => (SUBS[me()].find(x => fresh(x[0])) || [''])[0], freshAny = () => !!freshSub();
 export function proj() {
   const o = opened(), u = sub(); if (o) return {lib: () => path(o.id), now: () => chance(o.id), pj: () => detail(o.x), ask: () => Made.ask(o.id), work: () => Both.one(o.x)}[o.k]();
-  return `<div class="wrap" style="padding-bottom:0"><div class="tabs" role="group" aria-label="Projects">${SUBS[me()].map(t => btn('sub:' + t[0], (t[1] === 'Tell' ? 'Tell ' + big() : t[1]) + (u !== t[0] && fresh(t[0]) ? '<em role="img" aria-label="Something new"></em>' : ''), '', `id="u-${t[0]}" aria-pressed="${u === t[0]}"`)).join('')}</div></div>` + {pj: list, think, ideas, made: Made.made, both: Both.page, try: () => explore() + openNow() + library() + people(), lib: () => openNow() + library() + (projects().some(p => p.o === 'dumbbell') ? '' : food()) + explore() + people(), paths: () => openNow() + library()}[u]();
+  return `<div class="wrap" style="padding-bottom:0"><div class="tabs" role="group" aria-label="Projects">${SUBS[me()].map(t => btn('sub:' + t[0], (t[1] === 'Tell' ? 'Tell ' + big() : t[1]) + (u !== t[0] && fresh(t[0]) ? '<em role="img" aria-label="Something new"></em>' : ''), '', `id="u-${t[0]}" aria-pressed="${u === t[0]}"`)).join('')}</div></div>` + {pj: list, think, ideas, made: Made.made, both: Both.page, try: () => explore() + openNow() + library() + people(), lib: () => openNow() + library() + (projects().some(p => p.o === 'dumbbell') ? '' : food()) + explore() + people(), paths: () => Q.link() + openNow() + library()}[u]();
 }
 
 /* ---------- Money ---------- */
@@ -290,7 +293,7 @@ export function money() {
 const clock = z => { try { return fmt(Date.now(), {hour: '2-digit', minute: '2-digit', timeZone: z}); } catch { return ''; } };
 export function hero(tab) {
   const p = pair(), r = R();
-  if (tab === 'us') { const {r: q} = round(), z = C().tz || {}, peg = (id, c) => `<p class="peg ${c}">${id === me() ? 'You' : esc(name(id))}<span>${z[id] ? clock(z[id]) : ''}</span></p>`; return ['sun', (q?.id || '') + moments().length, `<div id="strand" data-pegs="${esc(peg('r', 'l') + peg(p, 'r'))}"></div><h1>${q ? esc(q.q) : 'Pick your first question'}</h1>`]; }
+  if (tab === 'us') { const {r: q} = round(), z = C().tz || {}, peg = (id, c) => `<p class="peg ${c}">${id === me() ? 'You' : esc(name(id))}<span>${z[id] ? clock(z[id]) : ''}</span></p>`; return ['sun', (Q.key() || q?.id || '') + moments().length, `<div id="strand" data-pegs="${esc(peg('r', 'l') + peg(p, 'r'))}"></div><h1>${Q.title() || (q ? esc(q.q) : 'Pick your first question')}</h1>`]; }
   if (tab === 'need') {
     const k = S.ui.kind, a = Object.entries(KINDS), slot = [[50, 47, 210, 16], [17, 62, 138, -9], [84, 58, 142, -12], [73, 20, 104, -5], [28, 20, 100, -4]], or = k ? [a.find(x => x[0] === k), ...a.filter(x => x[0] !== k)] : a, at = Object.fromEntries(or.map((x, i) => [x[0], slot[i]]));
     return ['pink', 'n', `<h1>What do you need from ${r ? nick() : big()}?</h1>` + pile(a.slice().reverse().map(([i, v]) => [v[2], ...at[i]])), at];

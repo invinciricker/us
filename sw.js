@@ -1,12 +1,12 @@
 // Keeps the app on the phone, so it opens fast and without a connection, and updates in one piece.
 // VERSION is written by stamp.mjs. A new value is what tells every phone that there is a new version.
-const VERSION = 'c29f010a0a';
+const VERSION = '1bcd9382f4';
 // This file also runs for phones that have the app on their home screen since it had another address: a small sw.js there loads
 // this one. They use the same files and get every new version, in copies of their own.
 const HOME = new URL('/us/', location).href, HERE = new URL('./', location).href, NAME = HERE === HOME ? 'us' : 'us-old';
 const APP = NAME + '-app-' + VERSION, PICTURES = NAME + '-pictures';
 const FILES = ['./', 'app.css', 'manifest.webmanifest', 'fonts/archivo.woff2', 'icons/beads-192.png',
-  'js/app.js', 'js/both.js', 'js/claude.js', 'js/config.js', 'js/guide.js', 'js/keys.js', 'js/look.js', 'js/private.js', 'js/scenes.js', 'js/screens.js', 'js/sms.js', 'js/store.js',
+  'js/app.js', 'js/both.js', 'js/claude.js', 'js/config.js', 'js/guide.js', 'js/keys.js', 'js/look.js', 'js/private.js', 'js/quick.js', 'js/scenes.js', 'js/screens.js', 'js/sms.js', 'js/store.js',
   'img/bead-red.webp', 'img/bead-pink.webp', 'img/bead-ink.webp', 'img/bead-blue.webp', 'img/bead-white.webp', 'img/bead-clay.webp', 'img/bead-clayb.webp',
   'img/n-mug.webp', 'img/n-stairs.webp', 'img/n-signpost.webp', 'img/n-coins.webp', 'img/n-diary.webp', 'img/lock.webp'];
 
